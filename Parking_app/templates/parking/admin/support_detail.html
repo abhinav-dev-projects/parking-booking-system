@@ -1,0 +1,90 @@
+    {% extends "parking/base.html" %}
+    {% block title %}Support Ticket #{{ support_message.id }}{% endblock %}
+
+    {% block content %}
+    <div class="container-fluid px-4">
+        <h1 class="mt-4">Support Ticket #{{ support_message.id }}</h1>
+        <ol class="breadcrumb mb-4">
+            <li class="breadcrumb-item"><a href="{% url 'support_dashboard' %}">Support Messages</a></li>
+            <li class="breadcrumb-item active">Ticket Details</li>
+        </ol>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fas fa-ticket-alt me-1"></i>
+                Ticket Details
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h5 class="card-title">{{ support_message.subject }}</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <div>
+                            <span class="badge 
+                                {% if support_message.status == 'open' %}bg-primary
+                                {% elif support_message.status == 'in_progress' %}bg-warning
+                                {% else %}bg-success{% endif %}">
+                                {{ support_message.get_status_display }}
+                            </span>
+                            <span class="ms-2 text-muted">
+                                Submitted by {{ support_message.user.get_full_name|default:support_message.user.username }} on 
+                                {{ support_message.created_at|date:"M d, Y H:i" }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card bg-light p-3 mb-3">
+                        <p class="mb-0">{{ support_message.message|linebreaksbr }}</p>
+                    </div>
+                </div>
+                
+                {% if support_message.responses.exists %}
+                <h5 class="card-title mb-3">Responses</h5>
+                <div class="mb-4">
+                    {% for response in support_message.responses.all %}
+                    <div class="card mb-3">
+                        <div class="card-header py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>
+                                        {% if response.admin %}
+                                        {{ response.admin.get_full_name|default:response.admin.username }} (Admin)
+                                        {% else %}
+                                        System
+                                        {% endif %}
+                                    </strong>
+                                </div>
+                                <small class="text-muted">{{ response.created_at|date:"M d, Y H:i" }}</small>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">{{ response.message_text|linebreaksbr }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <h5 class="card-title mb-3">Add Response</h5>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select name="status" id="status" class="form-select">
+                            {% for status, label in support_message.STATUS_CHOICES %}
+                            <option value="{{ status }}" {% if support_message.status == status %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="response" class="form-label">Response</label>
+                        <textarea name="response" id="response" rows="4" class="form-control" required></textarea>
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane me-1"></i> Send Response
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endblock %}

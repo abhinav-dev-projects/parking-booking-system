@@ -1,0 +1,94 @@
+{% extends "parking/base.html" %}
+
+{% block title %}Manage Parking Spaces | ParkEasy{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-primary">Manage Parking Spaces</h1>
+            <p class="text-gray-600">{{ lot.name }} - {{ lot.address }}</p>
+        </div>
+        <a href="{% url 'add_space' lot.id %}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">
+            <i class="fas fa-plus mr-2"></i>Add Space
+        </a>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for space in spaces %}
+        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 
+            {% if space.status == 'available' %}border-green-500
+            {% elif space.status == 'occupied' %}border-red-500
+            {% elif space.status == 'reserved' %}border-yellow-500
+            {% else %}border-gray-500{% endif %}">
+            <div class="flex justify-between items-start mb-2">
+                <h3 class="text-xl font-bold">{{ space.space_number }}</h3>
+                <span class="px-2 py-1 rounded-full text-xs 
+                    {% if space.space_type == 'compact' %}bg-yellow-100 text-yellow-800
+                    {% elif space.space_type == 'disabled' %}bg-purple-100 text-purple-800
+                    {% elif space.space_type == 'oversized' %}bg-blue-100 text-blue-800
+                    {% elif space.space_type == 'ev' %}bg-green-100 text-green-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {{ space.get_space_type_display }}
+                </span>
+            </div>
+            
+            <div class="mb-3">
+                <p class="text-gray-600">Status: 
+                    <span class="font-medium 
+                        {% if space.status == 'available' %}text-green-600
+                        {% elif space.status == 'occupied' %}text-red-600
+                        {% elif space.status == 'reserved' %}text-yellow-600
+                        {% else %}text-gray-600{% endif %}">
+                        {{ space.get_status_display }}
+                    </span>
+                </p>
+                <p class="text-gray-600">Rate: ₹{{ space.hourly_rate }}/hr</p>
+                {% if space.is_disabled %}
+                <p class="text-purple-600 text-sm"><i class="fas fa-wheelchair mr-1"></i>Accessible</p>
+                {% endif %}
+                {% if space.is_ev_charging %}
+                <p class="text-green-600 text-sm"><i class="fas fa-charging-station mr-1"></i>EV Charging</p>
+                {% endif %}
+            </div>
+            
+            <div class="flex justify-between items-center">
+                <a href="{% url 'edit_space' space.id %}" class="text-blue-600 hover:text-blue-800 text-sm">
+                    <i class="fas fa-edit mr-1"></i>Edit
+                </a>
+                <button onclick="toggleSpaceStatus({{ space.id }})" class="text-sm px-3 py-1 rounded transition
+                    {% if space.status == 'available' %} 
+                        bg-gray-200 text-gray-800 hover:bg-gray-300
+                    {% else %} 
+                        bg-green-500 text-white hover:bg-green-600
+                    {% endif %}">
+                    {% if space.status == 'available' %}
+                    <i class="fas fa-wrench mr-1"></i>Set to Maintenance
+                    {% else %}
+                    <i class="fas fa-check mr-1"></i>Set to Available
+                    {% endif %}
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<script>
+    function toggleSpaceStatus(spaceId) {
+        fetch(`/parking/admin/toggle-space/${spaceId}/`, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status) {
+                window.location.reload();
+            }
+        });
+    }
+</script>
+{% endblock %}

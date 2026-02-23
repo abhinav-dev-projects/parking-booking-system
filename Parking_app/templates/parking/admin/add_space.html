@@ -1,0 +1,60 @@
+{% extends "parking/base.html" %}
+
+{% block title %}Add Parking Space | ParkEasy Admin{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-primary">Add New Parking Space</h1>
+        <a href="{% url 'manage_spaces' lot.id %}" class="text-gray-600 hover:text-gray-800">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Spaces
+        </a>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-gray-700 mb-2">Space Number</label>
+                    {{ form.space_number }}
+                    {{ form.space_number.errors }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Space Type</label>
+                    {{ form.space_type }}
+                    {{ form.space_type.errors }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Hourly Rate</label>
+                    {{ form.hourly_rate }}
+                    {{ form.hourly_rate.errors }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Status</label>
+                    {{ form.status }}
+                    {{ form.status.errors }}
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="flex items-center">
+                    {{ form.is_disabled }}
+                    <label class="ml-2 text-gray-700">Disabled Parking</label>
+                </div>
+                <div class="flex items-center">
+                    {{ form.is_ev_charging }}
+                    <label class="ml-2 text-gray-700">EV Charging</label>
+                </div>
+            </div>
+            
+            <div class="flex justify-end">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition duration-300 ease-in-out transform hover:scale-105">
+                    Save Space
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

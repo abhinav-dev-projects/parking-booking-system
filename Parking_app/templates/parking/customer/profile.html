@@ -1,0 +1,73 @@
+{% extends "parking/customer/u_base.html" %}
+{% block customer_content %}
+<div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="p-8">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">My Profile</h1>
+        
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+
+            <!-- Email -->
+            <div>
+                <label class="block text-gray-700 font-medium mb-2">Email Address</label>
+                <input type="email" value="{{ user.email }}" 
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-gray-50 cursor-not-allowed" 
+                       disabled>
+            </div>
+
+            <!-- Phone Number and Address -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-gray-700 font-medium mb-2">Phone Number</label>
+                    <input type="tel" name="phone_number" value="{{ profile.phone_number|default:'' }}" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-medium mb-2">Address</label>
+                    <input type="text" name="address" value="{{ profile.address|default:'' }}" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+            </div>
+
+            <!-- License Plate and Vehicle Type -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-gray-700 font-medium mb-2">License Plate</label>
+                    <input type="text" name="license_plate" value="{{ profile.license_plate|default:'' }}" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-medium mb-2">Vehicle Type</label>
+                    <select name="vehicle_type" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">Select vehicle type</option>
+                        <option value="compact" {% if profile.vehicle_type == 'compact' %}selected{% endif %}>Compact</option>
+                        <option value="sedan" {% if profile.vehicle_type == 'sedan' %}selected{% endif %}>Sedan</option>
+                        <option value="suv" {% if profile.vehicle_type == 'suv' %}selected{% endif %}>SUV</option>
+                        <option value="truck" {% if profile.vehicle_type == 'truck' %}selected{% endif %}>Truck</option>
+                        <option value="motorcycle" {% if profile.vehicle_type == 'motorcycle' %}selected{% endif %}>Motorcycle</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Disabled Parking Preference -->
+            <div class="flex items-center space-x-3">
+                <input type="checkbox" name="disabled_parking" id="disabled-parking" 
+                       class="rounded border-gray-300 text-primary focus:ring-primary focus:ring-2" 
+                       {% if profile.disabled_parking %}checked{% endif %}>
+                <label for="disabled-parking" class="text-gray-700 font-medium cursor-pointer">
+                    Require disabled parking
+                </label>
+            </div>
+
+            <!-- Save Button -->
+            <div>
+                <button type="submit" 
+                        class="w-full bg-primary text-white py-3 px-6 rounded-lg font-bold hover:bg-secondary transition duration-300 ease-in-out">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

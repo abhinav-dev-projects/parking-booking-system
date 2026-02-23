@@ -1,0 +1,177 @@
+{% extends "parking/customer/u_base.html" %}
+{% load custom_filters %}
+
+{% block extra_head %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+    .payment-container {
+        max-width: 500px;
+        margin: 0 auto;
+    }
+    .payment-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+    .payment-header {
+        background-color: #4f46e5;
+        color: white;
+        padding: 1.5rem;
+        text-align: center;
+    }
+    .payment-body {
+        padding: 1.5rem;
+        background-color: white;
+    }
+    .payment-details {
+        margin-bottom: 1.5rem;
+    }
+    .payment-summary {
+        background-color: #f8fafc;
+        border-radius: 0.375rem;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .payment-summary-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+    .payment-summary-total {
+        border-top: 1px solid #e2e8f0;
+        padding-top: 0.5rem;
+        margin-top: 0.5rem;
+        font-weight: 600;
+    }
+    .payment-button {
+        width: 100%;
+        padding: 0.75rem;
+        background-color: #4f46e5;
+        color: white;
+        border: none;
+        border-radius: 0.375rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .payment-button:hover {
+        background-color: #4338ca;
+    }
+</style>
+{% endblock %}
+
+{% block customer_content %}
+<div class="payment-container">
+    <div class="payment-card">
+        <div class="payment-header">
+            <h2 class="text-xl font-bold">Complete Your Payment</h2>
+        </div>
+        <div class="payment-body">
+            <div class="payment-details">
+                <div class="flex justify-between mb-2">
+                    <span class="text-gray-600">Booking ID:</span>
+                    <span class="font-medium">#{{ booking.id }}</span>
+                </div>
+                <div class="flex justify-between mb-2">
+                    <span class="text-gray-600">Parking Space:</span>
+                    <span class="font-medium">{{ booking.space.space_number }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Location:</span>
+                    <span class="font-medium">{{ booking.space.lot.name }}</span>
+                </div>
+            </div>
+            
+            <!-- Payment Summary with Tax -->
+            <div class="payment-summary">
+                <h3 class="text-lg font-semibold mb-3">Payment Summary</h3>
+                <div class="payment-summary-item">
+                    <span class="text-gray-600">Hourly Rate:</span>
+                    <span class="font-medium">₹{{ booking.space.hourly_rate|floatformat:2 }}</span>
+                </div>
+                <div class="payment-summary-item">
+                    <span class="text-gray-600">Duration:</span>
+                    <span class="font-medium">
+                        {% if booking.duration >= 1 %}
+                            {{ booking.duration|floatformat:-2 }} hours
+                        {% else %}
+                            {{ booking.duration|mul:60|floatformat:0 }} minutes
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="payment-summary-item">
+                    <span class="text-gray-600">Subtotal:</span>
+                    <span class="font-medium">₹{{ booking.total_price|floatformat:2 }}</span>
+                </div>
+                <!-- <div class="payment-summary-item">
+                    <span class="text-gray-600">Tax (10%):</span>
+                    <span class="font-medium">${{ booking.total_price|mul:0.1|floatformat:2 }}</span>
+                </div> -->
+                <div class="payment-summary-item payment-summary-total">
+                    <span>Total Amount:</span>
+                    <span>₹{{ booking.total_price|floatformat:2 }}</span>
+                </div>
+            </div>
+            
+            <button id="rzp-button" class="payment-button">Pay ₹{{ booking.total_price|floatformat:2 }}</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Calculate amount including tax (convert dollars to paise)
+    const amountInDollars = parseFloat("{{ booking.total_price|escapejs }}") * 1.1;
+    const amountInPaise = Math.round(amountInDollars * 100);
+    
+    const options = {
+        "key": "{{ razorpay_key_id }}",
+        "amount": "{{ amount }}", 
+        "currency": "{{ currency }}",
+        "name": "Parking Booking",
+        "description": "Payment for Booking #{{ booking.id }}",
+        "order_id": "{{ razorpay_order_id }}",
+        "handler": function (response) {
+            // Handle payment success
+            const formData = new FormData();
+            formData.append('razorpay_payment_id', response.razorpay_payment_id);
+            formData.append('razorpay_order_id', response.razorpay_order_id);
+            formData.append('razorpay_signature', response.razorpay_signature);
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+            
+            fetch("{% url 'payment_handler' %}", {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    alert('Payment failed: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while processing your payment.');
+            });
+        },
+        "prefill": {
+            "name": "{{ user.name }}",
+            "email": "{{ user.email }}",
+        },
+        "theme": {
+            "color": "#4f46e5"
+        }
+    };
+    
+    const rzpButton = document.getElementById('rzp-button');
+    const rzp = new Razorpay(options);
+    
+    rzpButton.onclick = function(e) {
+        rzp.open();
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

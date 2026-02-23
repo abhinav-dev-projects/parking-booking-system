@@ -1,0 +1,539 @@
+{% extends "parking/user_base.html" %}
+
+{% block title %}Book Parking | ParkEasy{% endblock %}
+
+{% block extra_head %}
+<style>
+    .space-type {
+        position: absolute;
+        top: -10px;
+        right: -5px;
+        font-size: 0.6rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+    }
+    .space-type.compact { background: #f1c40f; color: white; }
+    .space-type.disabled { background: #9b59b6; color: white; }
+    .space-type.oversized { background: #3498db; color: white; }
+    .space-type.ev { background: #2ecc71; color: white; }
+    
+    .alert {
+        animation: fadeIn 0.3s, fadeOut 0.3s 4.7s;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeOut {
+        from { opacity: 1; transform: translateY(0); }
+        to { opacity: 0; transform: translateY(-20px); }
+    }
+    
+    .space.selected {
+        box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.3);
+    }
+    
+    .loading-spinner {
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .parking-lot {
+        transition: all 0.3s ease;
+    }
+    .parking-lot:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="booking-hero py-12 relative bg-cover bg-center" style="background-image: linear-gradient(rgba(44, 62, 80, 0.9), rgba(44, 62, 80, 0.9)), url('https://i.imgur.com/JYw0DvB.png')">
+    <div class="container mx-auto px-5 relative z-10 text-white">
+        <h1 class="text-4xl md:text-5xl font-bold mb-4">Find & Book Your Parking Space</h1>
+        <p class="text-xl max-w-2xl opacity-90">Reserve your spot in advance and save time. Select from available parking spaces near your destination.</p>
+    </div>
+</section>
+
+<div class="container mx-auto px-5 py-8">
+    <!-- Alert Container -->
+    <div id="alertContainer" class="fixed top-4 right-4 z-50 space-y-2 w-full max-w-md"></div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+                <h2 class="text-2xl font-bold text-primary mb-6 pb-2 relative after:absolute after:left-0 after:bottom-0 after:w-12 after:h-1 after:bg-secondary">
+                    Search Filters
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="filter-group">
+                        <label for="location" class="block text-primary font-medium mb-2">Location</label>
+                        <select id="location" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition">
+                            <option value="">Select a location</option>
+                            {% for lot in parking_lots %}
+                            <option value="{{ lot.id }}">{{ lot.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="date" class="block text-primary font-medium mb-2">Date</label>
+                        <input type="date" id="date" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition">
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="start-time" class="block text-primary font-medium mb-2">Start Time</label>
+                        <input type="time" id="start-time" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition">
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="duration" class="block text-primary font-medium mb-2">Duration</label>
+                        <select id="duration" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition">
+                            <option value="1">1 hour</option>
+                            <option value="2">2 hours</option>
+                            <option value="3" selected>3 hours</option>
+                            <option value="4">4 hours</option>
+                            <option value="8">8 hours</option>
+                            <option value="24">All day</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="parking-lots bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold text-primary mb-6 pb-2 relative after:absolute after:left-0 after:bottom-0 after:w-12 after:h-1 after:bg-secondary">
+                    Available Parking Lots
+                </h2>
+                
+                {% if not parking_lots %}
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-parking text-4xl text-gray-200 mb-4"></i>
+                    <p>No parking lots available at this time</p>
+                </div>
+                {% endif %}
+                
+                {% for lot in parking_lots %}
+                <div class="parking-lot bg-white rounded-lg border border-gray-200 p-6 mb-6 transition-all">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-primary">{{ lot.name }}</h3>
+                            <div class="flex items-center text-gray-600 mt-2">
+                                <i class="fas fa-map-marker-alt text-secondary mr-2"></i>
+                                <span>{{ lot.address }}</span>
+                            </div>
+                        </div>
+                        <span class="bg-gray-100 px-3 py-1 rounded-full text-sm mt-2 sm:mt-0">0.3 miles away</span>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        {% if lot.is_24_7 %}<span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs">24/7 Access</span>{% endif %}
+                        {% if lot.has_security %}<span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs">Security Cameras</span>{% endif %}
+                        {% if lot.is_covered %}<span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs">Covered Parking</span>{% endif %}
+                        {% if lot.has_ev_charging %}<span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs">EV Charging</span>{% endif %}
+                    </div>
+                    
+                    <div class="lot-spaces">
+                        <h4 class="font-medium mb-4">Available Spaces</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="spaces-{{ lot.id }}">
+                            <div class="col-span-full text-center py-4 text-gray-500">
+                                <i class="fas fa-parking text-2xl mb-2"></i>
+                                <p>Select date and time to see available spaces</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="lg:col-span-1">
+            <div class="booking-summary bg-white rounded-xl shadow-md p-6 sticky top-6">
+                <h3 class="text-xl font-bold text-primary mb-6">Booking Summary</h3>
+                
+                <div id="summaryContent">
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-parking text-4xl text-gray-200 mb-4"></i>
+                        <p>Please select a parking space to continue</p>
+                    </div>
+                </div>
+                
+                <form id="bookingForm" method="post" action="{% url 'create_booking' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="space" id="selectedSpaceId">
+                    <input type="hidden" name="start_time" id="selectedStartTime">
+                    <input type="hidden" name="duration" id="selectedDuration">
+                    
+                    <button type="submit" class="btn-primary w-full bg-accent text-white py-3 px-4 rounded-lg font-bold hover:bg-red-700 hover:shadow-md transition transform hover:-translate-y-1 mb-4 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                        id="bookNowBtn" disabled>
+                        <span id="bookNowText">Book Now</span>
+                        <svg id="bookNowSpinner" class="hidden w-5 h-5 ml-2 text-white loading-spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+                <button class="btn-secondary w-full bg-secondary text-white py-3 px-4 rounded-lg font-bold hover:bg-blue-700 hover:shadow-md transition transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    id="saveForLaterBtn" disabled>
+                    <span id="saveForLaterText">Save for Later</span>
+                    <svg id="saveForLaterSpinner" class="hidden w-5 h-5 ml-2 text-white loading-spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Initialize default values
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default date to today
+        const today = new Date();
+        const dd = String(today.getDate()).padStart(2, '0');
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const yyyy = today.getFullYear();
+        document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+        
+        // Set default time to current time + 1 hour
+        const now = new Date();
+        now.setHours(now.getHours() + 1);
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('start-time').value = `${hours}:${minutes}`;
+    });
+
+    // Show alert function
+    function showAlert(message, type = 'error') {
+        const alertContainer = document.getElementById('alertContainer');
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert px-6 py-4 rounded-lg shadow-lg flex items-start ${
+            type === 'error' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+        }`;
+        alertDiv.innerHTML = `
+            <div class="flex items-center">
+                <i class="fas ${type === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle'} mr-3 mt-0.5"></i>
+                <div>
+                    <p class="font-medium">${type === 'error' ? 'Error' : 'Success'}</p>
+                    <p class="text-sm">${message}</p>
+                </div>
+            </div>
+        `;
+        alertContainer.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    // Parking space selection
+    let selectedSpace = null;
+    let debounceTimer;
+    
+    function renderSpaces(spaces, lotId) {
+        const spacesContainer = document.getElementById(`spaces-${lotId}`);
+        spacesContainer.innerHTML = '';
+        
+        if (spaces.length === 0) {
+            spacesContainer.innerHTML = `
+                <div class="col-span-full text-center py-4 text-gray-500">
+                    <i class="fas fa-times-circle text-2xl mb-2"></i>
+                    <p>No available spaces for selected time</p>
+                    <p class="text-sm mt-2">Try adjusting your time or duration</p>
+                </div>
+            `;
+            return;
+        }
+        
+        spaces.forEach(space => {
+            const spaceElement = document.createElement('div');
+            spaceElement.className = 'space available border-2 border-green-500 rounded-lg p-3 text-center cursor-pointer transition hover:bg-green-50 relative';
+            spaceElement.dataset.spaceId = space.id;
+            spaceElement.dataset.price = space.hourly_rate;
+            
+            // Determine space type badge
+            let typeBadge = '';
+            if (space.type === 'compact') {
+                typeBadge = '<span class="space-type compact">compact</span>';
+            } else if (space.type === 'disabled') {
+                typeBadge = '<span class="space-type disabled">accessible</span>';
+            } else if (space.type === 'oversized') {
+                typeBadge = '<span class="space-type oversized">oversized</span>';
+            } else if (space.type === 'ev') {
+                typeBadge = '<span class="space-type ev">EV</span>';
+            }
+            
+            spaceElement.innerHTML = `
+                <div class="font-bold">${space.number}</div>
+                <div class="text-sm text-green-600 mt-1">$${space.hourly_rate}/hr</div>
+                ${typeBadge}
+            `;
+            
+            spaceElement.addEventListener('click', function() {
+                selectSpace(space);
+            });
+            
+            spacesContainer.appendChild(spaceElement);
+        });
+    }
+    
+    function loadAvailableSpaces() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            const lotId = document.getElementById('location').value;
+            const date = document.getElementById('date').value;
+            const time = document.getElementById('start-time').value;
+            const duration = document.getElementById('duration').value;
+            
+            if (!lotId || !date || !time) {
+                if (!lotId) showAlert('Please select a location first');
+                return;
+            }
+            
+            const spacesContainer = document.getElementById(`spaces-${lotId}`);
+            spacesContainer.innerHTML = `
+                <div class="col-span-full text-center py-4">
+                    <svg class="animate-spin h-8 w-8 text-secondary mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="text-gray-600">Loading available spaces...</p>
+                </div>
+            `;
+            
+            const startTime = `${date}T${time}`;
+            const endTime = new Date(startTime);
+            endTime.setHours(endTime.getHours() + parseInt(duration));
+            const endTimeStr = endTime.toISOString().slice(0, 16);
+            
+            fetch(`/get-available-spaces/?lot_id=${lotId}&start_time=${startTime}&end_time=${endTimeStr}`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => {
+                        throw new Error(text || 'Failed to load spaces');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                renderSpaces(data.spaces, lotId);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                const spacesContainer = document.getElementById(`spaces-${lotId}`);
+                spacesContainer.innerHTML = `
+                    <div class="col-span-full text-center py-4 text-red-500">
+                        <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                        <p>Failed to load spaces</p>
+                        <p class="text-sm mt-2">${error.message}</p>
+                    </div>
+                `;
+            });
+        }, 300);
+    }
+    
+    function selectSpace(space) {
+        // Remove selected class from all spaces
+        document.querySelectorAll('.space').forEach(s => {
+            s.classList.remove('selected', 'border-accent', 'bg-red-50');
+        });
+        
+        // Add selected class to clicked space
+        const spaceElement = document.querySelector(`.space[data-space-id="${space.id}"]`);
+        if (spaceElement) {
+            spaceElement.classList.add('selected', 'border-accent', 'bg-red-50');
+        }
+        
+        selectedSpace = space;
+        
+        // Update booking summary
+        updateBookingSummary();
+        
+        // Enable buttons
+        document.getElementById('bookNowBtn').disabled = false;
+        document.getElementById('saveForLaterBtn').disabled = false;
+        
+        // Set form values
+        document.getElementById('selectedSpaceId').value = space.id;
+        document.getElementById('selectedStartTime').value = `${document.getElementById('date').value} ${document.getElementById('start-time').value}:00`;
+        document.getElementById('selectedDuration').value = document.getElementById('duration').value;
+    }
+    
+    function updateBookingSummary() {
+        if (!selectedSpace) return;
+        
+        const duration = parseInt(document.getElementById('duration').value);
+        const totalPrice = (parseFloat(selectedSpace.hourly_rate) * duration).toFixed(2);
+        const date = document.getElementById('date').value;
+        const startTime = document.getElementById('start-time').value;
+        
+        // Format date
+        const formattedDate = new Date(date).toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric'
+        });
+        
+        // Format time
+        const formattedTime = new Date(`2000-01-01T${startTime}`).toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+        
+        // Calculate end time
+        const startDateTime = new Date(`2000-01-01T${startTime}`);
+        startDateTime.setHours(startDateTime.getHours() + parseInt(duration));
+        const endTime = startDateTime.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+        
+        document.getElementById('summaryContent').innerHTML = `
+            <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Location:</span>
+                    <span class="font-medium text-right">${selectedSpace.location || 'City Center Parking Garage'}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Space:</span>
+                    <span class="font-medium">${selectedSpace.number}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Date:</span>
+                    <span class="font-medium">${formattedDate}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Time:</span>
+                    <span class="font-medium">${formattedTime} - ${endTime}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Duration:</span>
+                    <span class="font-medium">${duration} hour${duration > 1 ? 's' : ''}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Rate:</span>
+                    <span class="font-medium">$${selectedSpace.hourly_rate}/hr</span>
+                </div>
+                <div class="border-t border-gray-200 my-3"></div>
+                <div class="flex justify-between items-center">
+                    <span class="text-lg font-bold text-primary">Total:</span>
+                    <span class="text-lg font-bold">$${totalPrice}</span>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Event listeners for filters with debouncing
+    document.getElementById('location').addEventListener('change', loadAvailableSpaces);
+    document.getElementById('date').addEventListener('change', function() {
+        const selectedDate = new Date(this.value);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        if (selectedDate < today) {
+            showAlert('Please select a current or future date', 'error');
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            this.value = `${yyyy}-${mm}-${dd}`;
+        }
+        loadAvailableSpaces();
+    });
+    
+    document.getElementById('start-time').addEventListener('change', loadAvailableSpaces);
+    document.getElementById('duration').addEventListener('change', function() {
+        if (selectedSpace) {
+            updateBookingSummary();
+        }
+        loadAvailableSpaces();
+    });
+    
+    // Save for Later button
+    document.getElementById('saveForLaterBtn').addEventListener('click', function() {
+        if (!selectedSpace) return;
+        
+        const btn = this;
+        const spinner = document.getElementById('saveForLaterSpinner');
+        const btnText = document.getElementById('saveForLaterText');
+        
+        btn.disabled = true;
+        btnText.textContent = 'Saving...';
+        spinner.classList.remove('hidden');
+        
+        // Simulate API call
+        setTimeout(() => {
+            showAlert(`Space ${selectedSpace.number} has been saved to your favorites.`, 'success');
+            btn.disabled = false;
+            btnText.textContent = 'Save for Later';
+            spinner.classList.add('hidden');
+        }, 1000);
+    });
+    
+    // Booking form submission
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!selectedSpace) {
+            showAlert('Please select a parking space first', 'error');
+            return;
+        }
+        
+        const btn = document.getElementById('bookNowBtn');
+        const spinner = document.getElementById('bookNowSpinner');
+        const btnText = document.getElementById('bookNowText');
+        
+        btn.disabled = true;
+        btnText.textContent = 'Processing...';
+        spinner.classList.remove('hidden');
+        
+        const formData = new FormData(this);
+        
+        fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => {
+                    throw new Error(err.error || 'Booking failed');
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.error) throw new Error(data.error);
+            showAlert('Booking created successfully!', 'success');
+            // Redirect or update UI as needed
+            window.location.href = '/bookings/'; // Redirect to bookings page
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert(error.message || 'Failed to create booking', 'error');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btnText.textContent = 'Book Now';
+            spinner.classList.add('hidden');
+        });
+    });
+</script>
+{% endblock %}

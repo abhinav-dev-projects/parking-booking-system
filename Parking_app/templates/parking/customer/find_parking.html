@@ -1,0 +1,408 @@
+{% extends "parking/customer/u_base.html" %}
+
+{% block extra_head %}
+<style>
+    .space-type {
+        position: absolute;
+        top: -10px;
+        right: -5px;
+        font-size: 0.6rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 3px;
+    }
+    .space-type.compact { background: #f1c40f; color: white; }
+    .space-type.disabled { background: #9b59b6; color: white; }
+    .space-type.oversized { background: #3498db; color: white; }
+    .space-type.ev { background: #2ecc71; color: white; }
+    .loading-spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255,255,255,.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block customer_content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-bold mb-6">Search Filters</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="filter-group">
+                    <label for="location" class="block font-medium mb-2">Location</label>
+                    <select id="location" class="w-full px-4 py-3 border rounded-lg">
+                        <option value="">Select a location</option>
+                        {% for lot in parking_lots %}
+                        <option value="{{ lot.id }}">{{ lot.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="date" class="block font-medium mb-2">Date</label>
+                    <input type="date" id="date" class="w-full px-4 py-3 border rounded-lg" min="{{ today|date:'Y-m-d' }}">
+                </div>
+                
+                <div class="filter-group">
+                    <label for="start-time" class="block font-medium mb-2">Start Time</label>
+                    <input type="time" id="start-time" class="w-full px-4 py-3 border rounded-lg">
+                </div>
+                
+                <div class="filter-group">
+                    <label for="duration" class="block font-medium mb-2">Duration</label>
+                    <select id="duration" class="w-full px-4 py-3 border rounded-lg">
+                        <option value="1">1 hour</option>
+                        <option value="2">2 hours</option>
+                        <option value="3" selected>3 hours</option>
+                        <option value="4">4 hours</option>
+                        <option value="8">8 hours</option>
+                        <option value="24">All day</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-6">Available Spaces</h2>
+            <div id="spaces-container">
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-parking text-4xl text-gray-200 mb-4"></i>
+                    <p>Select location, date and time to see available spaces</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="lg:col-span-1">
+        <div class="bg-white rounded-xl shadow-md p-6 sticky top-6">
+            <h3 class="text-xl font-bold mb-6">Booking Summary</h3>
+            
+            <div id="summary-content">
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-parking text-4xl text-gray-200 mb-4"></i>
+                    <p>Please select a parking space to continue</p>
+                </div>
+            </div>
+            
+            <form id="booking-form" method="post" action="{% url 'book_space' %}">
+                {% csrf_token %}
+                <input type="hidden" name="space_id" id="selected-space">
+                <input type="hidden" name="start_time" id="selected-start-time">
+                <input type="hidden" name="end_time" id="selected-end-time">
+                
+                <button type="button" id="book-btn" 
+                    class="w-full bg-primary text-white py-3 px-4 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+                    Book Now
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // Set default date to today
+    const today = new Date();
+    const dd = String(today.getDate()).padStart(2, '0');
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const yyyy = today.getFullYear();
+    document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+    
+    // Set default time to current time + 1 hour
+    const now = new Date();
+    now.setHours(now.getHours() + 1);
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('start-time').value = `${hours}:${minutes}`;
+    
+    // Function to format time for API (YYYY-MM-DDTHH:MM:SS)
+    function formatTimeForAPI(dateTimeStr) {
+        // Ensure we have seconds in the time string
+        if (dateTimeStr.length === 16) { // YYYY-MM-DDTHH:MM
+            return dateTimeStr + ':00';
+        }
+        return dateTimeStr;
+    }
+    
+    // Function to calculate end time (timezone aware)
+    function calculateEndTime(startDateTime, durationHours) {
+        // Create date object from input string (local time)
+        const startTime = new Date(startDateTime);
+        
+        // Calculate end time in local time
+        const endTime = new Date(startTime.getTime() + (durationHours * 60 * 60 * 1000));
+        
+        // Format as ISO string without timezone offset
+        const pad = num => num.toString().padStart(2, '0');
+        return `${endTime.getFullYear()}-${pad(endTime.getMonth()+1)}-${pad(endTime.getDate())}T${pad(endTime.getHours())}:${pad(endTime.getMinutes())}:${pad(endTime.getSeconds())}`;
+    }
+    
+    // Function to format display time (local time)
+    function formatDisplayTime(dateTimeStr) {
+        const date = new Date(dateTimeStr);
+        return date.toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+    }
+    
+    // Show loading state for spaces container
+    function showLoadingSpaces() {
+        const container = document.getElementById('spaces-container');
+        container.innerHTML = `
+            <div class="text-center py-8">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p>Loading available spaces...</p>
+            </div>
+        `;
+    }
+    
+    // Load available spaces when filters change
+    const loadSpaces = debounce(function() {
+        const lotId = document.getElementById('location').value;
+        const date = document.getElementById('date').value;
+        const time = document.getElementById('start-time').value;
+        const duration = document.getElementById('duration').value;
+        
+        if (!lotId || !date || !time) return;
+        
+        showLoadingSpaces();
+        
+        // Combine date and time into ISO format with seconds
+        const startTime = `${date}T${time}:00`;
+        const endTime = calculateEndTime(startTime, duration);
+        
+        fetch(`{% url 'get_available_spaces' %}?lot_id=${lotId}&start_time=${startTime}&end_time=${endTime}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                const container = document.getElementById('spaces-container');
+                if (data.error) {
+                    container.innerHTML = `<div class="text-red-500 p-4">${data.error}</div>`;
+                    return;
+                }
+                
+                if (data.spaces.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-times-circle text-2xl mb-2"></i>
+                            <p>No available spaces for selected time</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '<div class="grid grid-cols-2 md:grid-cols-3 gap-4">';
+                data.spaces.forEach(space => {
+                    html += `
+                        <div class="space-card border-2 border-green-500 rounded-lg p-3 text-center cursor-pointer relative hover:bg-green-50 transition-colors"
+                             data-space-id="${space.id}"
+                             data-hourly-rate="${space.hourly_rate}"
+                             data-space-number="${space.number}"
+                             role="button"
+                             aria-label="Parking space ${space.number}, ${space.type}, ₹${space.hourly_rate} per hour"
+                             tabindex="0">
+                            <div class="font-bold">${space.number}</div>
+                            <div class="text-sm text-green-600 mt-1">₹${space.hourly_rate}/hr</div>
+                            ${space.type === 'compact' ? '<span class="space-type compact">compact</span>' : ''}
+                            ${space.type === 'disabled' ? '<span class="space-type disabled">accessible</span>' : ''}
+                            ${space.type === 'oversized' ? '<span class="space-type oversized">oversized</span>' : ''}
+                            ${space.type === 'ev' ? '<span class="space-type ev">EV</span>' : ''}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+                
+                // Add click handlers to space cards
+                document.querySelectorAll('.space-card').forEach(card => {
+                    card.addEventListener('click', function() {
+                        selectSpace(this);
+                    });
+                    card.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            selectSpace(this);
+                        }
+                    });
+                });
+            })
+            .catch(error => {
+                console.error('Error loading spaces:', error);
+                document.getElementById('spaces-container').innerHTML = `
+                    <div class="text-red-500 p-4">Error loading available spaces. Please try again.</div>
+                `;
+            });
+    }, 300);
+    
+    // Function to handle space selection
+    function selectSpace(spaceElement) {
+        const spaceId = spaceElement.dataset.spaceId;
+        const hourlyRate = spaceElement.dataset.hourlyRate;
+        const spaceNumber = spaceElement.dataset.spaceNumber;
+        const duration = document.getElementById('duration').value;
+        const totalPrice = (parseFloat(hourlyRate) * parseInt(duration)).toFixed(2);
+        
+        // Get current date/time values
+        const date = document.getElementById('date').value;
+        const time = document.getElementById('start-time').value;
+        const startTime = `${date}T${time}:00`;
+        const endTime = calculateEndTime(startTime, duration);
+        
+        // Format for display to user
+        const displayStartTime = formatDisplayTime(startTime);
+        const displayEndTime = formatDisplayTime(endTime);
+        
+        // Update summary display
+        document.getElementById('summary-content').innerHTML = `
+            <div class="space-y-4">
+                <div class="flex justify-between">
+                    <span>Space:</span>
+                    <span>${spaceNumber}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Rate:</span>
+                    <span>₹${hourlyRate}/hr</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Start Time:</span>
+                    <span>${displayStartTime}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>End Time:</span>
+                    <span>${displayEndTime}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Duration:</span>
+                    <span>${duration} hours</span>
+                </div>
+                <div class="border-t my-2"></div>
+                <div class="flex justify-between font-bold">
+                    <span>Total:</span>
+                    <span>₹${totalPrice}</span>
+                </div>
+            </div>
+        `;
+        
+        // Set form values (properly formatted for backend)
+        document.getElementById('selected-space').value = spaceId;
+        document.getElementById('selected-start-time').value = formatTimeForAPI(startTime);
+        document.getElementById('selected-end-time').value = formatTimeForAPI(endTime);
+        
+        // Enable book button
+        document.getElementById('book-btn').disabled = false;
+        
+        // Highlight selected space
+        document.querySelectorAll('.space-card').forEach(c => {
+            c.classList.remove('bg-green-50', 'border-primary');
+        });
+        spaceElement.classList.add('bg-green-50', 'border-primary');
+    }
+    
+    // Event listeners for filter changes
+    document.getElementById('location').addEventListener('change', loadSpaces);
+    document.getElementById('date').addEventListener('change', loadSpaces);
+    document.getElementById('start-time').addEventListener('change', loadSpaces);
+    document.getElementById('duration').addEventListener('change', loadSpaces);
+    
+    // Initial load of spaces
+    loadSpaces();
+    
+    // Handle book now button click
+    document.getElementById('book-btn').addEventListener('click', function() {
+        const spaceId = document.getElementById('selected-space').value;
+        const startTime = document.getElementById('selected-start-time').value;
+        const endTime = document.getElementById('selected-end-time').value;
+        
+        if (!spaceId || !startTime || !endTime) {
+            alert('Please select a parking space first');
+            return;
+        }
+        
+        // Show loading state
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading-spinner mr-2"></span> Processing...';
+        
+        const formData = new FormData();
+        formData.append('space_id', spaceId);
+        formData.append('start_time', startTime);
+        formData.append('end_time', endTime);
+        formData.append('csrfmiddlewaretoken', csrftoken);
+        
+        fetch("{% url 'book_space' %}", {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw new Error(err.error || 'Booking failed'); });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                window.location.href = data.redirect_url;
+            } else {
+                throw new Error(data.error || 'Unknown error occurred');
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error.message);
+            console.error('Booking error:', error);
+            btn.disabled = false;
+            btn.innerHTML = 'Book Now';
+        });
+    });
+    
+    // Debounce function to limit how often a function is called
+    function debounce(func, wait) {
+        let timeout;
+        return function() {
+            const context = this, args = arguments;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                func.apply(context, args);
+            }, wait);
+        };
+    }
+});
+</script>
+{% endblock %}

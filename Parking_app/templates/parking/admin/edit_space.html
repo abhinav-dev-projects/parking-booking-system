@@ -1,0 +1,92 @@
+{% extends "parking/base.html" %}
+
+{% block title %}Edit Parking Space | ParkEasy Admin{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-primary">Edit Parking Space</h1>
+        <a href="{% url 'manage_spaces' space.lot.id %}" class="text-gray-600 hover:text-gray-800 flex items-center">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Spaces
+        </a>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Space Number</label>
+                    {{ form.space_number }}
+                    {% if form.space_number.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.space_number.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Space Type</label>
+                    {{ form.space_type }}
+                    {% if form.space_type.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.space_type.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Hourly Rate</label>
+                    {{ form.hourly_rate }}
+                    {% if form.hourly_rate.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.hourly_rate.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Status</label>
+                    {{ form.status }}
+                    {% if form.status.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.status.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="flex items-center">
+                    {{ form.is_disabled }}
+                    <label class="ml-2 text-gray-700 font-medium">Disabled Parking</label>
+                </div>
+                <div class="flex items-center">
+                    {{ form.is_ev_charging }}
+                    <label class="ml-2 text-gray-700 font-medium">EV Charging</label>
+                </div>
+            </div>
+            
+            <div class="flex justify-end">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<style>
+    /* Additional styles to ensure form elements look consistent */
+    input[type="text"], input[type="number"], select {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        background-color: #f9fafb;
+    }
+    
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+    
+    input[type="checkbox"] {
+        width: 1.25rem;
+        height: 1.25rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.25rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "parking/base.html" %}
+
+{% block title %}Admin Settings | ParkEasy Admin{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-primary">Admin Settings</h1>
+        <a href="{% url 'admin_dashboard' %}" class="text-gray-600 hover:text-gray-800">
+            <i class="fas fa-arrow-left mr-1"></i> Back to Dashboard
+        </a>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-gray-700 mb-2">Booking Buffer (minutes)</label>
+                    {{ form.booking_buffer_minutes }}
+                    {{ form.booking_buffer_minutes.errors }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Max Booking Hours</label>
+                    {{ form.max_booking_hours }}
+                    {{ form.max_booking_hours.errors }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Cancellation Window (hours)</label>
+                    {{ form.cancellation_window_hours }}
+                    {{ form.cancellation_window_hours.errors }}
+                </div>
+            </div>
+            
+            <div class="flex items-center mb-6">
+                {{ form.maintenance_mode }}
+                <label class="ml-2 text-gray-700">Maintenance Mode</label>
+            </div>
+            
+            <div class="flex justify-end">
+                <button type="submit" class="bg-secondary hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition">
+                    Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

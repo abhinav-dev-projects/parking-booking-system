@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard - ParkEasy{% endblock %}
+
+{% block content %}
+<div class="p-6 md:p-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+        <h1 class="text-3xl font-bold text-primary">Welcome, Abhinav</h1>
+        <button class="btn-logout bg-accent text-white px-4 py-2 rounded-lg hover:bg-red-700 transition mt-4 md:mt-0">
+            Logout
+        </button>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Current Booking Card -->
+        <div class="card bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition hover:-translate-y-1">
+            <div class="flex items-center mb-4">
+                <div class="bg-blue-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-calendar-day text-blue-600 text-xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-primary">Current Booking</h3>
+            </div>
+            <div class="space-y-2 mb-4">
+                <p class="text-gray-600"><i class="fas fa-tag text-secondary mr-2"></i> Slot #A12</p>
+                <p class="text-gray-600"><i class="fas fa-clock text-secondary mr-2"></i> 10:00 AM - 1:00 PM</p>
+                <p class="text-gray-600"><i class="fas fa-map-marker-alt text-secondary mr-2"></i> Trivandrum Parking Lot</p>
+            </div>
+            <button class="w-full bg-secondary text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition">
+                View Details
+            </button>
+        </div>
+
+        <!-- Book New Slot Card -->
+        <div class="card bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition hover:-translate-y-1">
+            <div class="flex items-center mb-4">
+                <div class="bg-green-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-plus-circle text-green-600 text-xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-primary">Book New Slot</h3>
+            </div>
+            <p class="text-gray-600 mb-4">Find available parking slots in your area.</p>
+            <button class="w-full bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition">
+                Book Now
+            </button>
+        </div>
+
+        <!-- Booking History Card -->
+        <div class="card bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition hover:-translate-y-1">
+            <div class="flex items-center mb-4">
+                <div class="bg-purple-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-history text-purple-600 text-xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-primary">Booking History</h3>
+            </div>
+            <p class="text-gray-600 mb-4">View all your past bookings and receipts.</p>
+            <button class="w-full bg-purple-500 text-white py-2 px-4 rounded-lg hover:bg-purple-600 transition">
+                View History
+            </button>
+        </div>
+
+        <!-- Support Card -->
+        <div class="card bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition hover:-translate-y-1">
+            <div class="flex items-center mb-4">
+                <div class="bg-orange-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-headset text-orange-600 text-xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-primary">Support</h3>
+            </div>
+            <p class="text-gray-600 mb-4">Need help? Contact our 24/7 support team.</p>
+            <button class="w-full bg-orange-500 text-white py-2 px-4 rounded-lg hover:bg-orange-600 transition">
+                Contact Support
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

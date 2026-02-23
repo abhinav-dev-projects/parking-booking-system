@@ -1,0 +1,40 @@
+{% extends "parking/customer/u_base.html" %}
+
+{% block customer_content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="md:col-span-2">
+        <h2 class="text-2xl font-bold mb-6">Find Parking</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for lot in nearby_lots %}
+            <div class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition">
+                <h3 class="font-bold text-lg mb-2">{{ lot.name }}</h3>
+                <p class="text-gray-600 mb-3">{{ lot.address }}</p>
+                <a href="{% url 'find_parking' %}?lot_id={{ lot.id }}" 
+                   class="btn-primary bg-secondary text-white py-2 px-4 rounded">
+                    View Spaces
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    
+    <div class="md:col-span-1">
+        <h2 class="text-2xl font-bold mb-6">Recent Bookings</h2>
+        {% if upcoming_bookings %}
+            <div class="space-y-4">
+                {% for booking in upcoming_bookings %}
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <h3 class="font-bold">{{ booking.space.lot.name }}</h3>
+                    <p>Space: {{ booking.space.space_number }}</p>
+                    <p>{{ booking.start_time|date:"M d, Y" }} {{ booking.start_time|time }}</p>
+                    <a href="{% url 'booking_confirmation' booking.id %}" class="text-secondary">View Details</a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-500">No recent bookings</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

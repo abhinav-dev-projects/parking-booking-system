@@ -1,0 +1,54 @@
+{% extends "parking/base.html" %}
+
+{% block title %}Manage Parking Lots | ParkEasy{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-primary">Manage Parking Lots</h1>
+        <a href="{% url 'add_parking_lot' %}" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors duration-200 inline-flex items-center shadow-md hover:shadow-lg">
+            <i class="fas fa-plus mr-2"></i>Add Parking Lot
+        </a>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="py-3 px-4 text-left font-medium text-gray-700">Name</th>
+                    <th class="py-3 px-4 text-left font-medium text-gray-700">Address</th>
+                    <th class="py-3 px-4 text-left font-medium text-gray-700">Spaces</th>
+                    <th class="py-3 px-4 text-left font-medium text-gray-700">Rate</th>
+                    <th class="py-3 px-4 text-left font-medium text-gray-700">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% for lot in parking_lots %}
+                <tr class="hover:bg-gray-50 transition-colors duration-150">
+                    <td class="py-4 px-4">{{ lot.name }}</td>
+                    <td class="py-4 px-4">{{ lot.address|truncatechars:30 }}</td>
+                    <td class="py-4 px-4">{{ lot.total_spaces }} ({{ lot.available_spaces }} available)</td>
+                    <td class="py-4 px-4">₹{{ lot.hourly_rate }}/hr</td>
+                    <td class="py-4 px-4">
+                        <div class="flex space-x-4">
+                            <a href="{% url 'edit_parking_lot' lot.id %}" class="text-blue-600 hover:text-blue-800 transition-colors" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'manage_spaces' lot.id %}" class="text-green-600 hover:text-green-800 transition-colors" title="Manage Spaces">
+                                <i class="fas fa-parking"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="py-6 px-4 text-center text-gray-500">
+                        No parking lots found. Add your first parking lot!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

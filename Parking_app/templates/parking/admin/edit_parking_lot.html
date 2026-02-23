@@ -1,0 +1,147 @@
+{% extends "parking/base.html" %}
+
+{% block title %}Edit Parking Lot | ParkEasy Admin{% endblock %}
+
+{% block content %}
+<section class="mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800">Edit Parking Lot</h1>
+        <a href="{% url 'manage_parking_lots' %}" class="flex items-center text-gray-600 hover:text-blue-600 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Parking Lots
+        </a>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <form method="post" enctype="multipart/form-data" class="space-y-6">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">place</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <p class="text-red-500 text-sm">{{ form.name.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">Address</label>
+                    {{ form.address }}
+                    {% if form.address.errors %}
+                        <p class="text-red-500 text-sm">{{ form.address.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">Total Spaces</label>
+                    {{ form.total_spaces }}
+                    {% if form.total_spaces.errors %}
+                        <p class="text-red-500 text-sm">{{ form.total_spaces.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">Available Spaces</label>
+                    {{ form.available_spaces }}
+                    {% if form.available_spaces.errors %}
+                        <p class="text-red-500 text-sm">{{ form.available_spaces.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">Hourly Rate ($)</label>
+                    {{ form.hourly_rate }}
+                    {% if form.hourly_rate.errors %}
+                        <p class="text-red-500 text-sm">{{ form.hourly_rate.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <!-- <div class="space-y-2">
+                     <label class="block text-gray-700 font-medium">Image</label>
+                    <div class="border border-gray-300 rounded-md p-2">
+                        {{ form.image }}
+                    </div>
+                    {% if form.image.errors %}
+                        <p class="text-red-500 text-sm">{{ form.image.errors.as_text }}</p>
+                    {% endif %}
+                    {% if form.instance.image %}
+                        <div class="mt-2">
+                            <img src="{{ form.instance.image.url }}" alt="{{ form.instance.name }}" class="h-20 rounded-md border">
+                        </div>
+                    {% endif %}
+                </div> -->
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">Opening Time</label>
+                    {{ form.opening_time }}
+                    {% if form.opening_time.errors %}
+                        <p class="text-red-500 text-sm">{{ form.opening_time.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-gray-700 font-medium">Closing Time</label>
+                    {{ form.closing_time }}
+                    {% if form.closing_time.errors %}
+                        <p class="text-red-500 text-sm">{{ form.closing_time.errors.as_text }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 py-4">
+                <div class="flex items-center space-x-2">
+                    {{ form.is_24_7 }}
+                    <label class="text-gray-700">24/7 Access</label>
+                </div>
+                <div class="flex items-center space-x-2">
+                    {{ form.has_security }}
+                    <label class="text-gray-700">Security Cameras</label>
+                </div>
+                <div class="flex items-center space-x-2">
+                    {{ form.is_covered }}
+                    <label class="text-gray-700">Covered Parking</label>
+                </div>
+                <div class="flex items-center space-x-2">
+                    {{ form.has_ev_charging }}
+                    <label class="text-gray-700">EV Charging</label>
+                </div>
+            </div>
+            
+            <!-- <div class="space-y-2">
+                <label class="block text-gray-700 font-medium">Description</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <p class="text-red-500 text-sm">{{ form.description.errors.as_text }}</p>
+                {% endif %}
+            </div> -->
+            
+            <div class="flex flex-col sm:flex-row justify-between space-y-4 sm:space-y-0 sm:space-x-4 pt-6">
+                <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 font-medium">
+                    Save Changes
+                </button>
+                <a href="{% url 'manage_spaces' lot.id %}" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 font-medium text-center">
+                    Manage Spaces
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<style>
+    /* Style form inputs to match Tailwind aesthetic */
+    input, textarea, select {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    
+    input:focus, textarea:focus, select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    /* Style checkboxes */
+    input[type="checkbox"] {
+        width: auto;
+        height: 1.25rem;
+        width: 1.25rem;
+        border-radius: 0.25rem;
+    }
+</style>
+{% endblock %}

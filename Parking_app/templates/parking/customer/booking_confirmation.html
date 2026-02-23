@@ -1,0 +1,128 @@
+{% extends "parking/customer/u_base.html" %}
+
+{% load custom_filters %}
+
+
+{% block customer_content %}
+<div class="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
+    <div class="text-center mb-8">
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">Booking Confirmation</h1>
+        <p class="text-gray-600">Your booking details are shown below</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+        <!-- Parking Space Details -->
+        <div class="bg-gray-50 p-6 rounded-lg">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Parking Space Details</h2>
+            <div class="space-y-4">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Space Number:</span>
+                    <span class="font-medium">{{ booking.space.space_number }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Location:</span>
+                    <span class="font-medium">{{ booking.space.lot.name }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Hourly Rate:</span>
+                    <span class="font-medium">₹{{ booking.space.hourly_rate|floatformat:2 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Time Details -->
+        <div class="bg-gray-50 p-6 rounded-lg">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Time Details</h2>
+            <div class="space-y-4">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Start Time:</span>
+                    <span class="font-medium">{{ booking.start_time|date:"M d, Y H:i" }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">End Time:</span>
+                    <span class="font-medium">{{ booking.end_time|date:"M d, Y H:i" }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Duration:</span>
+                    <span class="font-medium">
+                        {% if booking.duration >= 1 %}
+                            {{ booking.duration|floatformat:-2 }} hours
+                        {% else %}
+                            {{ booking.duration|mul:60|floatformat:0 }} minutes
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Summary -->
+    <div class="bg-blue-50 p-6 rounded-lg mb-8">
+        <h2 class="text-xl font-semibold mb-4 text-gray-800">Payment Summary</h2>
+        <div class="space-y-3">
+            <div class="flex justify-between">
+                <span class="text-gray-600">Hourly Rate:</span>
+                <span class="font-medium">₹{{ booking.space.hourly_rate|floatformat:2 }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-gray-600">Duration:</span>
+                <span class="font-medium">
+                    {% if booking.duration >= 1 %}
+                        {{ booking.duration|floatformat:-2 }} hours
+                    {% else %}
+                        {{ booking.duration|mul:60|floatformat:0 }} minutes
+                    {% endif %}
+                </span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-gray-600">Subtotal:</span>
+                <span class="font-medium">₹{{ booking.total_price|floatformat:2 }}</span>
+            </div>
+            <!-- <div class="flex justify-between">
+                <span class="text-gray-600">Tax (10%):</span>
+                <span class="font-medium">${{ booking.total_price|mul:0.1|floatformat:2 }}</span>
+            </div> -->
+            <div class="border-t border-gray-200 my-2"></div>
+            <div class="flex justify-between text-lg font-bold">
+                <span>Total Amount:</span>
+                <span>₹{{ booking.total_price|floatformat:2 }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-col sm:flex-row justify-between gap-4">
+        <form method="post" action="{% url 'cancel_booking' booking.id %}">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="w-full px-6 py-3 bg-white border border-red-500 text-red-500 rounded-lg font-medium hover:bg-red-50 transition duration-200">
+                Cancel Booking
+            </button>
+        </form>
+<!-- Add this to your existing template, just before the action buttons section -->
+{% if booking.is_paid %}
+<div class="bg-green-50 p-4 rounded-lg mb-6">
+    <div class="flex items-center">
+        <svg class="h-6 w-6 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <span class="text-green-700 font-medium">Payment Successful (Transaction ID: {{ booking.payment_id|truncatechars:12 }})</span>
+    </div>
+</div>
+{% endif %}
+        {% if not booking.is_paid %}
+        <form method="post" action="{% url 'confirm_booking' booking.id %}">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="w-full px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition duration-200">
+                Confirm & Pay Now
+            </button>
+        </form>
+        {% else %}
+        <button class="w-full px-6 py-3 bg-gray-300 text-gray-600 rounded-lg font-medium cursor-not-allowed">
+            Already Paid
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

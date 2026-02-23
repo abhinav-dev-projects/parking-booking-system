@@ -1,0 +1,208 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | ParkEasy</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Header -->
+
+
+    <!-- Main Content -->
+    <main class="flex items-center justify-center min-h-screen bg-cover bg-center bg-no-repeat" 
+          style="background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('{% static 'images/freepik__upload__59939.jpeg' %}')">
+        <div class="w-full max-w-md mx-4 animate-fadeInUp">
+            <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+                <!-- Login Header -->
+                <div class="bg-gradient-to-r from-blue-800 to-blue-600 p-6 text-center text-white">
+                    <i class="fas fa-parking text-red-500 mr-2"></i>
+                    <span>ParkEasy</span>
+                    <h1 class="text-2xl font-bold">Welcome Back</h1>
+                    <p class="text-blue-100">Sign in to access your parking account</p>
+                </div>
+
+                <!-- Login Form -->
+                <div class="p-6">
+                    <!-- Error Messages -->
+                    {% if messages %}
+                        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                            {% for message in messages %}
+                                {{ message }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <form method="POST" action="{% url 'login' %}" id="loginForm">
+                        {% csrf_token %}
+                        <!-- Email Field -->
+                        <div class="mb-4">
+                            <label for="username" class="block text-gray-700 font-medium mb-2">Email Address / Username</label>
+                            <div class="relative">
+                                <input type="text" id="username" name="username" required
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                       placeholder="Enter your email / username">
+                                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <i class="fas fa-envelope text-gray-400"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Password Field -->
+                        <div class="mb-4">
+                            <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
+                            <div class="relative">
+                                <input type="password" id="password" name="password" required
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                       placeholder="Enter your password">
+                                <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 flex items-center pr-3">
+                                    <i class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Remember Me & Forgot Password -->
+                        <div class="flex justify-between items-center mb-6">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="remember" name="remember" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                <label for="remember" class="ml-2 block text-sm text-gray-700">Remember me</label>
+                            </div>
+                            <div>
+                                <a href="{% url 'password_reset' %}" class="text-sm text-blue-600 hover:text-blue-800 hover:underline">Forgot password?</a>
+                            </div>
+                        </div>
+
+                        <!-- Login Button -->
+                        <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-lg transition duration-300 transform hover:-translate-y-1 shadow-md mb-4">
+                            Login
+                        </button>
+
+                        <!-- Divider -->
+                        <div class="flex items-center my-6">
+                            <div class="flex-grow border-t border-gray-300"></div>
+                            <span class="mx-4 text-gray-500">or</span>
+                            <div class="flex-grow border-t border-gray-300"></div>
+                        </div>
+
+                        <!-- Google Login Button -->
+                        <!-- <button type="button" class="w-full bg-white hover:bg-gray-50 text-gray-700 font-bold py-3 px-4 rounded-lg border border-gray-300 transition duration-300 transform hover:-translate-y-1 shadow-md flex items-center justify-center">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" alt="Google Logo" class="w-5 h-5 mr-2">
+                            Continue with Google
+                        </button> -->
+                    </form>
+
+                    <!-- Register Link -->
+                    <div class="text-center mt-6 text-sm">
+                        <p class="text-gray-600">Don't have an account? <a href="{% url 'register' %}" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">Sign up</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-8">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-wrap justify-between">
+                <!-- About Section -->
+                <div class="w-full md:w-1/3 mb-6 md:mb-0 px-4">
+                    <h3 class="text-xl font-bold mb-4 relative pb-2">About ParkEasy</h3>
+                    <p class="text-gray-300 mb-4">We're revolutionizing urban parking by making it simple, efficient, and stress-free to find and reserve parking spaces.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-blue-600 rounded-full flex items-center justify-center transition duration-300">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-blue-400 rounded-full flex items-center justify-center transition duration-300">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-pink-600 rounded-full flex items-center justify-center transition duration-300">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-blue-700 rounded-full flex items-center justify-center transition duration-300">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="w-full md:w-1/3 mb-6 md:mb-0 px-4">
+                    <h3 class="text-xl font-bold mb-4 relative pb-2">Quick Links</h3>
+                    <ul class="space-y-2">
+                        <li><a href="{% url 'home' %}" class="text-gray-300 hover:text-white transition duration-300">Home</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition duration-300">Find Parking</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition duration-300">How It Works</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition duration-300">Pricing</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition duration-300">Contact</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition duration-300">FAQ</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="w-full md:w-1/3 px-4">
+                    <h3 class="text-xl font-bold mb-4 relative pb-2">Contact Info</h3>
+                    <div class="space-y-2 text-gray-300">
+                        <p class="flex items-center"><i class="fas fa-map-marker-alt mr-2"></i> 123 Parking Ave, City Center</p>
+                        <p class="flex items-center"><i class="fas fa-phone mr-2"></i> (555) 123-4567</p>
+                        <p class="flex items-center"><i class="fas fa-envelope mr-2"></i> info@parkeasy.com</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Bottom -->
+            <div class="border-t border-gray-800 mt-8 pt-6 text-center text-gray-400">
+                <p>&copy; 2023 ParkEasy Parking Booking System. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Toggle password visibility
+        const togglePassword = document.getElementById('togglePassword');
+        const password = document.getElementById('password');
+        
+        togglePassword.addEventListener('click', function() {
+            const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+            password.setAttribute('type', type);
+            this.innerHTML = type === 'password' ? '<i class="fas fa-eye text-gray-400 hover:text-gray-600"></i>' : '<i class="fas fa-eye-slash text-gray-400 hover:text-gray-600"></i>';
+        });
+        
+        // Form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            const btn = this.querySelector('button[type="submit"]');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Logging in...';
+            btn.disabled = true;
+            
+            // In a real app, this would be handled by the form submission
+            // This is just to simulate the loading state
+            setTimeout(() => {
+                btn.innerHTML = 'Login';
+                btn.disabled = false;
+            }, 2000);
+        });
+        
+        // Google login button
+        document.querySelector('.btn-google').addEventListener('click', function() {
+            alert('Google authentication would be implemented here');
+            // In a real app, this would redirect to Google OAuth
+        });
+    </script>
+</body>
+</html>
